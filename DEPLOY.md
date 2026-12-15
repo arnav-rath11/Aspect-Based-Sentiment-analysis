@@ -26,9 +26,11 @@ The repository includes `render.yaml`, which defines the backend Docker service.
 1. Push the repo to GitHub.
 2. In Render, choose **New -> Blueprint** and select the repository.
 3. Render reads `render.yaml` and creates the `absa-api` service.
-4. When prompted for `ALLOWED_ORIGINS`, enter `http://localhost:3000` temporarily.
+4. Confirm that the service plan is **Free**. The repository's `render.yaml` sets
+   `plan: free`; do not select a paid plan.
+5. When prompted for `ALLOWED_ORIGINS`, enter `http://localhost:3000` temporarily.
    You will replace it with the Vercel URL after the frontend is deployed.
-5. Deploy, then open `https://<your-render-service>.onrender.com/health`.
+6. Deploy, then open `https://<your-render-service>.onrender.com/health`.
    Expect `{"status":"ok","models_loaded":true,...}`.
 
 Optional environment variables:
