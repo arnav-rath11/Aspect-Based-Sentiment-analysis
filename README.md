@@ -30,6 +30,21 @@ MODEL_DIR=models ALLOWED_ORIGINS=http://localhost:3000 uvicorn main:app --port 8
 | `MAX_UPLOAD_MB` | `25` | CSV size limit |
 | `MAX_ROWS_HARD` | `10000` | server-side cap on rows per batch |
 
+## Quick start from a shared ZIP (Windows)
+
+1. Install [Python 3.12](https://www.python.org/downloads/) and [Node.js 22 LTS](https://nodejs.org/).
+2. Extract the ZIP to a folder with no spaces in its path, such as `C:\Projects\absa-app`.
+3. Open PowerShell in that folder and run:
+
+   ```powershell
+   Set-ExecutionPolicy -Scope Process Bypass
+   .\start.ps1
+   ```
+
+The script creates the backend virtual environment, installs the locked frontend dependencies from
+`package-lock.json`, downloads the required NLTK data, starts both servers, and opens the app.
+It does not include your local `.env.local`, `.venv`, `node_modules`, or build/cache files.
+
 ## 2. Frontend
 
 ```bash
