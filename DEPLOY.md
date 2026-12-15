@@ -19,14 +19,23 @@ ls -lh models          # note the file sizes
   writes `frontend/public/sample.csv`. A "Try the sample dataset" button then appears on the Dataset page, so visitors
   can see the dashboard without uploading anything. Check the dataset's licence before publishing a sample.
 
-## 1. Backend (example: Render, Docker)
+## 1. Backend on Render
+
+The repository includes `render.yaml`, which defines the backend Docker service.
 
 1. Push the repo to GitHub.
-2. New Web Service -> your repo -> **Root Directory** `backend`, runtime **Docker** (the Dockerfile is included).
-3. Environment variables:
-   * `ALLOWED_ORIGINS` = your Vercel URL(s), comma-separated, e.g. `https://my-absa.vercel.app`
-   * optional: `MAX_UPLOAD_MB`, `MAX_ROWS_HARD`, `RATE_LIMIT_PER_MIN`
-4. Deploy, then open `https://<your-api>/health`. Expect `{"status":"ok","models_loaded":true,...}`.
+2. In Render, choose **New -> Blueprint** and select the repository.
+3. Render reads `render.yaml` and creates the `absa-api` service.
+4. When prompted for `ALLOWED_ORIGINS`, enter `http://localhost:3000` temporarily.
+   You will replace it with the Vercel URL after the frontend is deployed.
+5. Deploy, then open `https://<your-render-service>.onrender.com/health`.
+   Expect `{"status":"ok","models_loaded":true,...}`.
+
+Optional environment variables:
+
+* `MAX_UPLOAD_MB` (default `25`)
+* `MAX_ROWS_HARD` (default `10000`)
+* `RATE_LIMIT_PER_MIN` (default `60`; set to `0` to disable)
 
 Free tiers often sleep when idle, so the first request after a pause can take a long time. Open the app a minute
 before a demo. Hugging Face Spaces, Railway and Fly.io work the same way with the same Dockerfile.
@@ -35,9 +44,13 @@ before a demo. Hugging Face Spaces, Railway and Fly.io work the same way with th
 
 1. Vercel -> Add New Project -> import the same repo.
 2. **Root Directory:** `frontend`. Framework: Next.js (auto-detected).
-3. Environment variable (Production **and** Preview): `NEXT_PUBLIC_API_URL` = `https://<your-api>` (https, no trailing slash).
+3. Environment variable (Production **and** Preview):
+   `NEXT_PUBLIC_API_URL` = `https://<your-render-service>.onrender.com`
+   (HTTPS, no trailing slash).
 4. Deploy. If you change `NEXT_PUBLIC_API_URL` later you must **redeploy**: it is baked in at build time.
-5. Go back to the backend and make sure `ALLOWED_ORIGINS` contains the final Vercel URL (add your custom domain too).
+5. Go back to Render, set `ALLOWED_ORIGINS` to the final Vercel URL, for example
+   `https://my-absa.vercel.app` (no trailing slash), and redeploy the backend.
+   Add custom domains to this comma-separated list if you use them.
 
 CSV uploads go from the browser straight to the API, so Vercel's request-size limit does not apply.
 
