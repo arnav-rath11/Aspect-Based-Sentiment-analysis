@@ -1,0 +1,6 @@
+{
+  "overall_uncertain_below": 0.6,
+  "implicit_threshold": 0.6,
+  "implicit_min_margin": 0.15,
+  "temperature": 0.8521212227063822
+}

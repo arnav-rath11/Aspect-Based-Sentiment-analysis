@@ -1,0 +1,14 @@
+# Local full-stack run. Train first:  cd backend && python train.py --csv <file> --out models
+services:
+  api:
+    build: ./backend
+    ports: ["8000:8000"]
+    environment:
+      ALLOWED_ORIGINS: "http://localhost:3000"
+  web:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: "http://localhost:8000"
+    ports: ["3000:3000"]
+    depends_on: [api]

@@ -1,0 +1,6 @@
+__pycache__/
+.venv/
+*.csv
+!frontend/public/sample.csv
+node_modules/
+.next/

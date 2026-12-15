@@ -1,0 +1,87 @@
+# Deploying: Vercel (frontend) + a container host (backend)
+
+**Vercel only hosts the website.** The Python API (scikit-learn models, NLTK data) needs a host that runs a
+container or a long-lived Python process: Render, Railway, Fly.io or Hugging Face Spaces (Docker).
+Putting the API on Vercel serverless is not recommended: the scientific Python stack is large, requests have
+time limits, and loading models on every cold start is slow. Check each provider's current limits and pricing
+yourself; they change and I have not tested a live deployment.
+
+## 0. Before you start (on your laptop, once)
+
+```bash
+cd backend
+python train.py --csv /path/Amazon_Unlocked_Mobile.csv --out models --semeval-dir bench_data
+ls -lh models          # note the file sizes
+```
+
+* `models/` must be in the Git repo (or baked into the image). GitHub rejects files over 100 MB; use Git LFS if needed.
+* Optional showcase data: `python scripts/make_sample.py --csv /path/Amazon_Unlocked_Mobile.csv --rows 2000`
+  writes `frontend/public/sample.csv`. A "Try the sample dataset" button then appears on the Dataset page, so visitors
+  can see the dashboard without uploading anything. Check the dataset's licence before publishing a sample.
+
+## 1. Backend (example: Render, Docker)
+
+1. Push the repo to GitHub.
+2. New Web Service -> your repo -> **Root Directory** `backend`, runtime **Docker** (the Dockerfile is included).
+3. Environment variables:
+   * `ALLOWED_ORIGINS` = your Vercel URL(s), comma-separated, e.g. `https://my-absa.vercel.app`
+   * optional: `MAX_UPLOAD_MB`, `MAX_ROWS_HARD`, `RATE_LIMIT_PER_MIN`
+4. Deploy, then open `https://<your-api>/health`. Expect `{"status":"ok","models_loaded":true,...}`.
+
+Free tiers often sleep when idle, so the first request after a pause can take a long time. Open the app a minute
+before a demo. Hugging Face Spaces, Railway and Fly.io work the same way with the same Dockerfile.
+
+## 2. Frontend on Vercel
+
+1. Vercel -> Add New Project -> import the same repo.
+2. **Root Directory:** `frontend`. Framework: Next.js (auto-detected).
+3. Environment variable (Production **and** Preview): `NEXT_PUBLIC_API_URL` = `https://<your-api>` (https, no trailing slash).
+4. Deploy. If you change `NEXT_PUBLIC_API_URL` later you must **redeploy**: it is baked in at build time.
+5. Go back to the backend and make sure `ALLOWED_ORIGINS` contains the final Vercel URL (add your custom domain too).
+
+CSV uploads go from the browser straight to the API, so Vercel's request-size limit does not apply.
+
+## 3. Checklist
+
+* [ ] `https://<your-api>/health` shows `models_loaded: true`
+* [ ] The nav bar of the deployed app shows a green "API ready"
+* [ ] Analyze page works; Dataset page works with the sample button or your CSV
+* [ ] Chrome menu -> "Install app" is offered (HTTPS is required; Vercel provides it)
+
+## 4. Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| "API unreachable" in the nav bar | wrong `NEXT_PUBLIC_API_URL`, API asleep, or not https. Redeploy the frontend after fixing. |
+| Browser console: CORS error | the Vercel URL is missing from `ALLOWED_ORIGINS` (must match exactly, including `https://`). |
+| `/health` says `no_models` | `models/` was not in the repo/image. Run `train.py`, commit `backend/models`, redeploy. |
+| Upload fails with 413 | file larger than `MAX_UPLOAD_MB`; raise it or upload a smaller sample. |
+| Many 429 responses | `RATE_LIMIT_PER_MIN` reached; raise it or set 0 to disable. |
+
+
+## Why not GitHub Pages?
+
+GitHub Pages only serves static files. It cannot run Python, so it cannot host the API or the models.
+You could in principle host a static export of the frontend there, but that needs extra Next.js configuration
+(static export, base path, service-worker paths) and you would still need a separate backend. Vercel is simpler
+for the frontend. Do not try to host the backend on Pages.
+
+## Free backend walkthrough: Hugging Face Spaces (Docker)
+
+Configuration facts (from Hugging Face's Docker Spaces docs): the Space's `README.md` carries a YAML block with
+`sdk: docker` and `app_port`. `backend/README.md` already has it (`app_port: 8000`, matching the Dockerfile).
+I have not run a live deployment, so check the Space's build logs if anything fails.
+
+1. huggingface.co -> New Space -> SDK **Docker** (blank template), visibility **Public**.
+2. On your laptop:
+   ```bash
+   git clone https://huggingface.co/spaces/<your-user>/<space-name>
+   cp -r absa-app/backend/{Dockerfile,README.md,requirements.txt,lexicon.py,absa_engine.py,main.py,models} <space-name>/
+   cd <space-name>
+   git lfs install && git lfs track "*.joblib"
+   git add . && git commit -m "ABSA API" && git push
+   ```
+   (Hugging Face needs Git LFS/Xet for large files; use an access token as the password when git asks.)
+3. Wait for the build. Your API URL is `https://<your-user>-<space-name>.hf.space`; open `/health`.
+4. Space -> Settings -> Variables: add `ALLOWED_ORIGINS` = your Vercel URL (after step 2 of the Vercel section).
+5. Free Spaces can sleep when idle and have limited CPU/RAM (check current limits). Wake it before a demo.
