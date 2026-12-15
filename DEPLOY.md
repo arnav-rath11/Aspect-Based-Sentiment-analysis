@@ -47,10 +47,12 @@ before a demo. Hugging Face Spaces, Railway and Fly.io work the same way with th
 1. Vercel -> Add New Project -> import the same repo.
 2. **Root Directory:** `frontend`. Framework: Next.js (auto-detected).
 3. Environment variable (Production **and** Preview):
-   `NEXT_PUBLIC_API_URL` = `https://<your-render-service>.onrender.com`
+   `NEXT_PUBLIC_API_URL` = `/api`
+4. Add:
+   `API_PROXY_TARGET` = `https://<your-render-service>.onrender.com`
    (HTTPS, no trailing slash).
-4. Deploy. If you change `NEXT_PUBLIC_API_URL` later you must **redeploy**: it is baked in at build time.
-5. Go back to Render, set `ALLOWED_ORIGINS` to the final Vercel URL, for example
+5. Deploy. If you change either variable later you must **redeploy**.
+6. Go back to Render, set `ALLOWED_ORIGINS` to the final Vercel URL, for example
    `https://my-absa.vercel.app` (no trailing slash), and redeploy the backend.
    Add custom domains to this comma-separated list if you use them.
 

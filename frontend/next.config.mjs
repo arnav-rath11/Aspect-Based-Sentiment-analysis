@@ -1,7 +1,18 @@
 /** @type {import('next').NextConfig} */
+const apiProxyTarget = process.env.API_PROXY_TARGET;
+
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  async rewrites() {
+    if (!apiProxyTarget) return [];
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${apiProxyTarget.replace(/\/$/, "")}/:path*`,
+      },
+    ];
+  },
   async headers() {
     return [
       {
